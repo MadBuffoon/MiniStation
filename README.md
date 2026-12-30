@@ -43,4 +43,4 @@ The base code was inspired by SexySteak's original [MiniStation](http://forums.f
 
 Renovated to work on ARES-35 by MadBuffoon. Built with assistance from Grok Bot AI.
 
-Thanks to kristakis for providing the original MiniStation file.
+Thanks to kristakis for recovering the original MiniStation file and making early code tweaks before handing it over.
