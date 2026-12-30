@@ -42,3 +42,5 @@ Walk up to any Battleframe Station and press **E**. Click a frame to switch to i
 The base code was inspired by SexySteak's original [MiniStation](http://forums.firefallthegame.com/community/threads/minified-battleframe-station.2656821/) (2013).
 
 Renovated to work on ARES-35 by MadBuffoon. Built with assistance from Grok Bot AI.
+
+Thanks to kristakis for providing the original MiniStation file.
