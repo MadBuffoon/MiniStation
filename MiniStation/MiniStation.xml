@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Component xmlns="http://www.red5studios.com/"
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+xsi:schemaLocation="http://www.red5studios.com/ ../../../schemas/component.xsd">
+	<Info
+		title="MiniStation"
+		author="MadBuffoon (original by SexySteak)"
+		description="The base code was inspired by SexySteak's original MiniStation (http://forums.firefallthegame.com/community/threads/minified-battleframe-station.2656821/). Renovated to work on ARES-35 by MadBuffoon, built with assistance from Grok Bot AI."
+		url="https://github.com/MadBuffoon/MiniStation"
+		uiVersion="1000"
+	/>
+
+	<Events>
+		<Event name="ON_COMPONENT_LOAD" bind="OnComponentLoad"/>
+		<Event name="ON_TERMINAL_AUTHORIZED" bind="OnTerminalAuthorized"/>
+		<Event name="ON_DEATH" bind="OnClose"/>
+		<Event name="ON_INCAPACITATE" bind="OnClose"/>
+	</Events>
+
+	<BluePrints>
+		<!-- One section of the window, such as Dreadnaught or Recon -->
+		<BluePrint name="FramesGroup" instantiable="true">
+			<Text name="Archtype" dimensions="left:0; width:100%; top:0; height:24" style="halign:left; valign:center; font:UbuntuBold_13; color:ui;"/>
+			<Text name="Empty" dimensions="left:0; width:100%; top:27; height:40" style="halign:left; valign:center; font:UbuntuMedium_11; color:#A8B0B8; eatsmice:false;"/>
+			<StillArt dimensions="left:0; width:100%; top:24; height:1" style="texture:colors; region:white; tint:#88CCFF; alpha:0.3; eatsmice:false"/>
+			<Group name="Buttons" dimensions="left:0; right:100%; top:29; height:48"/>
+		</BluePrint>
+
+		<!-- One clickable battleframe -->
+		<BluePrint name="Button" instantiable="true">
+			<Border name="plate" dimensions="dock:fill" style="tint:#50575D" class="ButtonSolid"/>
+			<Border name="border" dimensions="dock:fill" style="tint:#50575D" class="ButtonBorder"/>
+			<Border name="fade" dimensions="dock:fill" style="tint:#1C2023; alpha:0.8" class="ButtonFade"/>
+			<WebImage name="icon" dimensions="center-x:50%; center-y:50%; height:36; width:36" style="fixed-bounds:true"/>
+			<StillArt name="fallback" dimensions="center-x:50%; center-y:50%; height:32; width:32" style="texture:battleframes; region:unknown; tint:#F0F0F0; visible:false; eatsmice:false"/>
+			<FocusBox name="box" dimensions="dock:fill" class="ui_button"/>
+		</BluePrint>
+	</BluePrints>
+
+	<Frames>
+		<PanelFrame name="Terminal_Frame" dimensions="center-x:50%; center-y:50%; width:340; height:540" visible="false">
+			<Children>
+				<Group name="title" dimensions="top:0; bottom:38; center-x:50%; width:100%">
+					<Border dimensions="dock:fill" class="PanelBackDrop"/>
+					<Text id="TitleText" dimensions="top:0; left:38; right:100%-38; height:100%" style="font:Demi_15; halign:center; valign:center; shadow:0; color:PanelTitle"/>
+					<FocusBox id="Close" dimensions="right:100%-6; center-y:50%; width:26; height:26" class="ui_button">
+						<Border class="SmallBorders" dimensions="dock:fill" style="alpha:0.5; padding:5"/>
+						<StillArt name="X" dimensions="center-x:50%; center-y:50%; width:100%-10; height:100%-10" style="texture:Window; region:X; tint:#B82F06; eatsmice:false"/>
+						<Events>
+							<OnMouseDown bind="OnClose"/>
+						</Events>
+					</FocusBox>
+				</Group>
+
+				<Group id="Body" dimensions="top:42; bottom:100%; width:100%">
+					<Border dimensions="dock:fill" class="PanelBackDrop"/>
+					<Text id="FooterText" dimensions="left:12; right:100%-12; bottom:100%-8; height:36" style="font:UbuntuMedium_12; halign:center; valign:center; color:#F0F0F0; clip:true; wrap:false; eatsmice:false"/>
+				</Group>
+
+				<!-- Preview shown to the left while hovering over a battleframe -->
+				<Group id="PreviewPanel" dimensions="left:-212; width:200; center-y:50%; height:456" style="visible:false; eatsmice:false">
+					<Border dimensions="dock:fill" class="PanelBackDrop" style="eatsmice:false"/>
+					<StillArt id="PreviewImage" dimensions="center-x:50%; top:8; width:192; height:384" class="Untinted" style="texture:#paper_doll; eatsmice:false"/>
+					<Text id="PreviewName" dimensions="left:10; right:100%-10; top:396; height:24" style="font:UbuntuBold_13; halign:center; valign:center; color:PanelTitle; clip:true; wrap:false; eatsmice:false"/>
+					<Text id="PreviewClass" dimensions="left:10; right:100%-10; top:422; height:22" style="font:UbuntuMedium_12; halign:center; valign:center; color:ui; eatsmice:false"/>
+				</Group>
+			</Children>
+			<OnEscape bind="OnClose"/>
+		</PanelFrame>
+	</Frames>
+</Component>
