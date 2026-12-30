@@ -1,8 +1,13 @@
--- internal version 1.1.0 | 2026-12-29 | ARES-35 renovation: text, errors, cleanup
+-- internal version 1.1.1 | 2026-12-29 | restore math/string/table requires; drop pcall (not allowed in addons)
 -- MiniStation: a compact window for switching battleframes.
 -- The base code was inspired by SexySteak's original MiniStation (2013):
 -- http://forums.firefallthegame.com/community/threads/minified-battleframe-station.2656821/
 -- Renovated to work on ARES-35 by MadBuffoon, built with assistance from Grok Bot AI.
+
+-- ARES-35 addons only get these libraries when they ask for them.
+require "math";
+require "string";
+require "table";
 
 local TERMINAL_FRAME = Component.GetFrame("Terminal_Frame");
 local TITLE_TEXT = Component.GetWidget("TitleText");
@@ -64,7 +69,7 @@ local function ShowPreview(entry)
 
 	-- The game only has one paper doll picture, which this window shares with the stock station.
 	-- On the first hover, replace the hidden stock station's picture with our own.
-	local ok = pcall(function()
+	do
 		local needsCreate = not previewActive;
 		if ( not needsCreate and type(Paperdoll.GetDims) == "function" ) then
 			needsCreate = not Paperdoll.GetDims();
@@ -87,11 +92,6 @@ local function ShowPreview(entry)
 			weapon_a_visuals = entry.frame.weapon_a_visuals,
 			weapon_n_visuals = entry.frame.weapon_b_visuals,
 		});
-	end);
-
-	if ( not ok ) then
-		HidePreview(); -- the selector still works without a preview
-		return;
 	end
 
 	PREVIEW_NAME:SetText(entry.name);
@@ -337,12 +337,7 @@ function OnComponentLoad()
 	-- Moving it into an invisible group hides it while MiniStation is enabled.
 	local hook = Component.CreateWidget('<Group dimensions="dock:fill;"/>', TERMINAL_FRAME);
 	hook:SetParam("alpha", 0);
-	local ok = pcall(function()
-		Component.FosterWidget("BattleFrameTerminal:Terminal_Frame.Framework", hook);
-	end);
-	if ( not ok ) then
-		log("MiniStation: could not hide the stock Battleframe Station.");
-	end
+	Component.FosterWidget("BattleFrameTerminal:Terminal_Frame.Framework", hook);
 
 	TERMINAL_FRAME:SetDims("center-x:50%; center-y:50%; width:1; height:1");
 	TERMINAL_FRAME:SetParam("alpha", 0);
