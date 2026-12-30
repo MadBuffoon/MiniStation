@@ -17,6 +17,18 @@ xsi:schemaLocation="http://www.red5studios.com/ ../../../schemas/component.xsd">
 		<Event name="ON_INCAPACITATE" bind="OnClose"/>
 	</Events>
 
+	<Textures>
+		<!-- Same pictures the inventory's MASS / PWR / CPU badges use -->
+		<!-- Battleframe Garage icons (stock game texture, white icons that can be tinted) -->
+		<Texture name="MSGarageIcons" src="components/MainUI/Sinvironment/garage/Garage.dds" premultiplied="false">
+			<Region name="cpu" top="265" bottom="361" left="369" right="465"/>
+			<Region name="power" top="265" bottom="361" left="265" right="361"/>
+			<Region name="mass" top="387" bottom="483" left="136" right="232"/>
+		</Texture>
+		<!-- Thin ring around each badge (copy of the inventory's ring, kept inside this addon) -->
+		<Texture name="MSThinRing" src="./textures/ci_thin_ring.png" premultiplied="false"/>
+	</Textures>
+
 	<BluePrints>
 		<!-- One section of the window, such as Dreadnaught or Recon -->
 		<BluePrint name="FramesGroup" instantiable="true">
@@ -58,11 +70,37 @@ xsi:schemaLocation="http://www.red5studios.com/ ../../../schemas/component.xsd">
 				</Group>
 
 				<!-- Preview shown to the left while hovering over a battleframe -->
-				<Group id="PreviewPanel" dimensions="left:-212; width:200; center-y:50%; height:456" style="visible:false; eatsmice:false">
+				<!-- Widened a little to the left (200 -> 216) for a slightly bigger paper doll -->
+				<Group id="PreviewPanel" dimensions="left:-228; width:216; center-y:50%; height:544" style="visible:false; eatsmice:false">
 					<Border dimensions="dock:fill" class="PanelBackDrop" style="eatsmice:false"/>
-					<StillArt id="PreviewImage" dimensions="center-x:50%; top:8; width:192; height:384" class="Untinted" style="texture:#paper_doll; eatsmice:false"/>
-					<Text id="PreviewName" dimensions="left:10; right:100%-10; top:396; height:24" style="font:UbuntuBold_13; halign:center; valign:center; color:PanelTitle; clip:true; wrap:false; eatsmice:false"/>
-					<Text id="PreviewClass" dimensions="left:10; right:100%-10; top:422; height:22" style="font:UbuntuMedium_12; halign:center; valign:center; color:ui; eatsmice:false"/>
+					<!-- Mass / Power / CPU level badges along the top, small gap from the top edge -->
+					<Group id="PreviewStats" dimensions="left:0; width:100%; top:6; height:68" style="eatsmice:false">
+						<Group id="MSCons_mass" dimensions="left:0; width:72; top:0; height:68" style="eatsmice:false">
+							<StillArt id="MSConsDisc_mass" dimensions="center-x:50%; top:0; width:36; height:36" style="texture:PanelParts; region:Circle_Black; tint:#0D151E; alpha:0.96; eatsmice:false"/>
+							<StillArt id="MSConsRing_mass" dimensions="center-x:50%; top:0; width:36; height:36" style="texture:MSThinRing; tint:#555C63; alpha:0.95; eatsmice:false"/>
+							<StillArt id="MSConsIcon_mass" dimensions="center-x:50%; top:6; width:24; height:24" style="texture:MSGarageIcons; region:mass; tint:#555C63; eatsmice:false"/>
+							<Text id="MSConsLbl_mass" dimensions="left:0; right:100%; top:37; height:14" style="font:Demi_9; color:#555C63; halign:center; valign:center; wrap:false; eatsmice:false"/>
+							<Text id="MSConsVal_mass" dimensions="left:0; right:100%; top:51; height:17" style="font:Demi_10; color:#E6ECF2; halign:center; valign:center; wrap:false; clip:true; eatsmice:false"/>
+						</Group>
+						<Group id="MSCons_power" dimensions="left:72; width:72; top:0; height:68" style="eatsmice:false">
+							<StillArt id="MSConsDisc_power" dimensions="center-x:50%; top:0; width:36; height:36" style="texture:PanelParts; region:Circle_Black; tint:#0D151E; alpha:0.96; eatsmice:false"/>
+							<StillArt id="MSConsRing_power" dimensions="center-x:50%; top:0; width:36; height:36" style="texture:MSThinRing; tint:#555C63; alpha:0.95; eatsmice:false"/>
+							<StillArt id="MSConsIcon_power" dimensions="center-x:50%; top:6; width:24; height:24" style="texture:MSGarageIcons; region:power; tint:#555C63; eatsmice:false"/>
+							<Text id="MSConsLbl_power" dimensions="left:0; right:100%; top:37; height:14" style="font:Demi_9; color:#555C63; halign:center; valign:center; wrap:false; eatsmice:false"/>
+							<Text id="MSConsVal_power" dimensions="left:0; right:100%; top:51; height:17" style="font:Demi_10; color:#E6ECF2; halign:center; valign:center; wrap:false; clip:true; eatsmice:false"/>
+						</Group>
+						<Group id="MSCons_cpu" dimensions="left:144; width:72; top:0; height:68" style="eatsmice:false">
+							<StillArt id="MSConsDisc_cpu" dimensions="center-x:50%; top:0; width:36; height:36" style="texture:PanelParts; region:Circle_Black; tint:#0D151E; alpha:0.96; eatsmice:false"/>
+							<StillArt id="MSConsRing_cpu" dimensions="center-x:50%; top:0; width:36; height:36" style="texture:MSThinRing; tint:#555C63; alpha:0.95; eatsmice:false"/>
+							<StillArt id="MSConsIcon_cpu" dimensions="center-x:50%; top:6; width:24; height:24" style="texture:MSGarageIcons; region:cpu; tint:#555C63; eatsmice:false"/>
+							<Text id="MSConsLbl_cpu" dimensions="left:0; right:100%; top:37; height:14" style="font:Demi_9; color:#555C63; halign:center; valign:center; wrap:false; eatsmice:false"/>
+							<Text id="MSConsVal_cpu" dimensions="left:0; right:100%; top:51; height:17" style="font:Demi_10; color:#E6ECF2; halign:center; valign:center; wrap:false; clip:true; eatsmice:false"/>
+						</Group>
+					</Group>
+					<!-- Paper doll moved down so the badges don't cover the character's head -->
+					<StillArt id="PreviewImage" dimensions="center-x:50%; top:80; width:204; height:408" class="Untinted" style="texture:#paper_doll; eatsmice:false"/>
+					<Text id="PreviewName" dimensions="left:10; right:100%-10; top:492; height:24" style="font:UbuntuBold_13; halign:center; valign:center; color:PanelTitle; clip:true; wrap:false; eatsmice:false"/>
+					<Text id="PreviewClass" dimensions="left:10; right:100%-10; top:516; height:22" style="font:UbuntuMedium_12; halign:center; valign:center; color:ui; eatsmice:false"/>
 				</Group>
 			</Children>
 			<OnEscape bind="OnClose"/>

@@ -1,4 +1,4 @@
--- internal version 1.1.1 | 2026-12-29 | restore math/string/table requires; drop pcall (not allowed in addons)
+-- internal version 1.1.2 | 2026-12-29 | Mass/Power/CPU level badges in preview; bigger paper doll
 -- MiniStation: a compact window for switching battleframes.
 -- The base code was inspired by SexySteak's original MiniStation (2013):
 -- http://forums.firefallthegame.com/community/threads/minified-battleframe-station.2656821/
@@ -8,6 +8,7 @@
 require "math";
 require "string";
 require "table";
+require "lib/lib_WebCache"; -- asks the server for each battleframe's Mass/Power/CPU levels
 
 local TERMINAL_FRAME = Component.GetFrame("Terminal_Frame");
 local TITLE_TEXT = Component.GetWidget("TitleText");
@@ -17,6 +18,7 @@ local FOOTER = Component.GetWidget("FooterText");
 local PREVIEW = Component.GetWidget("PreviewPanel");
 local PREVIEW_NAME = Component.GetWidget("PreviewName");
 local PREVIEW_CLASS = Component.GetWidget("PreviewClass");
+local PREVIEW_IMAGE = Component.GetWidget("PreviewImage");
 
 -- The game's internal names, and the names ARES-35 shows to players.
 local ARCHTYPES = { "guardian", "berzerker", "medic", "bunker", "recon" };
@@ -40,6 +42,126 @@ local openCount = 0;      -- lets an old timer know the window was closed or reo
 local previewActive = false;
 local hoveredButton = nil;
 
+
+-- Mass / Power / CPU level badges ------------------------------------------
+-- Same look and level colors as the MASS / PWR / CPU row in the inventory,
+-- but the number is the battleframe's upgrade level out of 10.
+
+local STAT_KEYS = { "mass", "power", "cpu" };
+local STAT_LABELS = { mass = "MASS", power = "PWR", cpu = "CPU" };
+-- The inventory's tech tier colors; level 10 uses the orange of legendary rings.
+local TIER_COLORS = { none = "#555C63", low = "#C4BDAF", mid = "#9DB831", high = "#2E90BE", legendary = "#FF6630" };
+local DOLL_WIDTH = 204;   -- paper doll width must be half its height
+local DOLL_HEIGHT = 408;
+
+local statWidgets = {};
+for _, k in ipairs(STAT_KEYS) do
+	statWidgets[k] = {
+		ring = Component.GetWidget("MSConsRing_" .. k),
+		icon = Component.GetWidget("MSConsIcon_" .. k),
+		lbl = Component.GetWidget("MSConsLbl_" .. k),
+		val = Component.GetWidget("MSConsVal_" .. k),
+	};
+end
+
+local frameLevels = {};     -- [chassis id] = { mass=, power=, cpu= }
+local levelSubs = {};       -- urls we already listen to
+local previewEntry = nil;   -- the battleframe the preview is showing right now
+
+local function TierColor(tier)
+	tier = tonumber(tier);
+	if ( tier == nil or tier <= 0 ) then return TIER_COLORS.none; end
+	if ( tier <= 5 ) then return TIER_COLORS.low; end
+	if ( tier <= 7 ) then return TIER_COLORS.mid; end
+	if ( tier <= 9 ) then return TIER_COLORS.high; end
+	return TIER_COLORS.legendary;
+end
+
+-- The chassis id of a loadout; levels are stored per battleframe type.
+local function FrameSdb(entry)
+	local items = type(entry) == "table" and type(entry.frame) == "table" and entry.frame.item_types or nil;
+	local c = type(items) == "table" and tonumber(items.chassis) or nil;
+	if ( c ~= nil and c > 0 ) then return c; end
+	return nil;
+end
+
+local function CanUseWebCache()
+	return WebCache ~= nil
+		and type(WebCache.MakeUrl) == "function"
+		and type(WebCache.Subscribe) == "function"
+		and type(WebCache.Request) == "function";
+end
+
+-- Saves a constraint_levels answer: { mass = 0..10, power = 0..10, cpu = 0..10 }.
+local function StoreLevels(frameSdb, resp)
+	if ( frameSdb == nil or type(resp) ~= "table" ) then return false; end
+	local t = {};
+	local any = false;
+	for _, k in ipairs(STAT_KEYS) do
+		local v = resp[k] ~= nil and tonumber(resp[k]) or nil;
+		if ( v ~= nil ) then
+			v = math.floor(v);
+			if ( v < 0 ) then v = 0; end
+			if ( v > 10 ) then v = 10; end
+			t[k] = v;
+			any = true;
+		end
+	end
+	if ( not any ) then return false; end
+	frameLevels[tostring(frameSdb)] = t;
+	return true;
+end
+
+local function ShowLevels(entry)
+	local sdb = FrameSdb(entry);
+	local levels = sdb ~= nil and frameLevels[tostring(sdb)] or nil;
+	for _, k in ipairs(STAT_KEYS) do
+		local tier = levels ~= nil and levels[k] or nil;
+		local col = TierColor(tier);
+		local w = statWidgets[k];
+		w.ring:SetParam("tint", col);
+		w.icon:SetParam("tint", col);
+		w.lbl:SetTextColor(col);
+		if ( tier ~= nil ) then
+			w.val:SetText(tostring(tier) .. "/10");
+			w.val:SetTextColor(col);
+		else
+			w.val:SetText("-");
+			w.val:SetTextColor("#E6ECF2");
+		end
+	end
+end
+
+local function OnLevelsAnswer(frameSdb, resp, err)
+	if ( err ) then return; end
+	if ( StoreLevels(frameSdb, resp) and previewEntry ~= nil and FrameSdb(previewEntry) == frameSdb ) then
+		ShowLevels(previewEntry); -- the answer arrived while this frame is being previewed
+	end
+end
+
+-- Asks the same server address the inventory and Battleframe Garage use.
+local function RequestLevels(frameSdb, force)
+	if ( frameSdb == nil or not CanUseWebCache() ) then return; end
+	if ( type(Player.GetCharacterId) ~= "function" ) then return; end
+	local charId = Player.GetCharacterId();
+	if ( charId == nil ) then return; end
+	local url = WebCache.MakeUrl("constraint_levels", charId, frameSdb);
+	if ( not levelSubs[url] ) then
+		WebCache.Subscribe(url, function(resp, err) OnLevelsAnswer(frameSdb, resp, err); end, false);
+		levelSubs[url] = true;
+	end
+	-- Use an answer that is already saved, if there is one.
+	if ( type(WebCache.GetCache) == "function" ) then
+		local cache = WebCache.GetCache(url);
+		if ( type(cache) == "table" ) then
+			StoreLevels(frameSdb, cache);
+		end
+	end
+	if ( force or frameLevels[tostring(frameSdb)] == nil ) then
+		WebCache.Request(url, force == true);
+	end
+end
+
 -- Paper doll preview ------------------------------------------------------
 
 local function CanPreview()
@@ -51,6 +173,7 @@ local function CanPreview()
 end
 
 local function HidePreview()
+	previewEntry = nil;
 	PREVIEW:Show(false);
 	if ( previewActive ) then
 		previewActive = false;
@@ -77,7 +200,7 @@ local function ShowPreview(entry)
 		if ( needsCreate ) then
 			Paperdoll.Release();
 			previewActive = true;
-			Paperdoll.Create(192, 384); -- width must be half the height
+			Paperdoll.Create(DOLL_WIDTH, DOLL_HEIGHT); -- width must be half the height
 			if ( type(Paperdoll.SetSpin) == "function" ) then
 				Paperdoll.SetSpin(0);
 			end
@@ -96,6 +219,13 @@ local function ShowPreview(entry)
 
 	PREVIEW_NAME:SetText(entry.name);
 	PREVIEW_CLASS:SetText(entry.className .. (entry.equipped and " (equipped)" or ""));
+
+	-- Level badges for this battleframe (any loadout, not only the equipped one).
+	previewEntry = entry;
+	local sdb = FrameSdb(entry);
+	RequestLevels(sdb, false);
+	ShowLevels(entry);
+
 	PREVIEW:Show(true);
 end
 
@@ -219,6 +349,7 @@ local function CreateButton(parent, entry, left, size)
 		if ( hoveredButton == button ) then
 			hoveredButton = nil;
 			FOOTER:SetText(DEFAULT_FOOTER);
+			previewEntry = nil;
 			PREVIEW:Show(false);
 		end
 	end);
@@ -291,6 +422,20 @@ function OnTerminalAuthorized(args)
 	if ( args.terminal_type == "LOADOUT_SELECTOR" ) then
 		openCount = openCount + 1;
 		bOpened = true;
+		-- Ask for fresh Mass/Power/CPU levels, so upgrades show up right away.
+		if ( type(Player.GetLoadoutList) == "function" ) then
+			local all = Player.GetLoadoutList();
+			if ( type(all) == "table" ) then
+				local asked = {};
+				for _, frame in ipairs(all) do
+					local sdb = FrameSdb({ frame = frame });
+					if ( sdb ~= nil and not asked[sdb] ) then
+						asked[sdb] = true;
+						RequestLevels(sdb, true);
+					end
+				end
+			end
+		end
 		FreeButtons();
 		HidePreview();
 		hoveredButton = nil;
@@ -331,6 +476,11 @@ function OnComponentLoad()
 	FOOTER:SetText(DEFAULT_FOOTER);
 	PREVIEW_NAME:SetText("");
 	PREVIEW_CLASS:SetText("");
+	PREVIEW_IMAGE:SetDims("center-x:50%; top:80; width:" .. DOLL_WIDTH .. "; height:" .. DOLL_HEIGHT);
+	for _, k in ipairs(STAT_KEYS) do
+		statWidgets[k].lbl:SetText(STAT_LABELS[k]);
+	end
+	ShowLevels(nil);
 	PREVIEW:Show(false);
 
 	-- ARES-35 puts the whole stock station inside this Framework group.
